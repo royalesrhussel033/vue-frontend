@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 const period = ref('monthly')
 const dateFrom = ref('')
 const dateTo = ref('')
+const appliedCustomRange = ref('')
 const records = ref([])
 const loading = ref(false)
 const error = ref('')
@@ -18,7 +19,9 @@ const options = [
   { value: 'custom', label: 'Custom range' },
   { value: 'all', label: 'All time' },
 ]
-const canLoad = computed(() => period.value !== 'custom' || (dateFrom.value && dateTo.value))
+const hasDateRange = computed(() => Boolean(dateFrom.value && dateTo.value && dateTo.value >= dateFrom.value))
+const customRangeKey = computed(() => `${dateFrom.value}:${dateTo.value}`)
+const canLoad = computed(() => period.value !== 'custom' || (hasDateRange.value && appliedCustomRange.value === customRangeKey.value))
 const params = () => ({
   period: period.value,
   ...(period.value === 'custom' ? { date_from: dateFrom.value, date_to: dateTo.value } : {}),
@@ -32,6 +35,11 @@ const periodLabel = computed(() => period.value === 'custom' && dateFrom.value &
   ? `${dateFrom.value} to ${dateTo.value}`
   : options.find(option => option.value === period.value)?.label)
 const printReport = () => window.print()
+const applyCustomRange = () => {
+  if (!hasDateRange.value) return
+  appliedCustomRange.value = customRangeKey.value
+  return loadHistory()
+}
 
 async function loadHistory() {
   if (!canLoad.value) {
@@ -56,34 +64,38 @@ async function loadHistory() {
   }
 }
 
-watch([period, dateFrom, dateTo], loadHistory)
+watch([period, dateFrom, dateTo], () => {
+  if (period.value !== 'custom') loadHistory()
+  else if (appliedCustomRange.value !== customRangeKey.value) loadHistory()
+})
 onMounted(loadHistory)
 </script>
 
 <template>
   <adminSidebar>
     <div class="w-full p-6 md:p-8">
-      <header class="no-print mb-6 flex flex-col gap-4 border-b border-gray-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <header class="no-print mb-4 flex flex-col gap-4 border-b border-gray-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 class="text-3xl font-bold text-gray-900">Transaction history</h1>
           <p class="mt-1 text-sm text-gray-500">Review customer orders and their fulfillment status by date.</p>
         </div>
-        <button type="button" class="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700 disabled:opacity-50" :disabled="loading || !canLoad || !records.length" @click="printReport">Print history</button>
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="text-xs font-medium text-gray-600">
+            Period
+            <select v-model="period" class="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">
+              <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+          </label>
+          <template v-if="period === 'custom'">
+            <label class="text-xs font-medium text-gray-600">From<input v-model="dateFrom" type="date" class="mt-1 block rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-900" /></label>
+            <label class="text-xs font-medium text-gray-600">To<input v-model="dateTo" type="date" :min="dateFrom" class="mt-1 block rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-900" /></label>
+            <button type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50" :disabled="!hasDateRange || loading" @click="applyCustomRange">Apply</button>
+          </template>
+          <button type="button" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-700 disabled:opacity-50" :disabled="loading || !canLoad || !records.length" @click="printReport">Print history</button>
+        </div>
       </header>
 
-      <section class="no-print mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4">
-        <label class="min-w-48 text-sm font-medium text-gray-700">
-          Date range
-          <select v-model="period" class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2">
-            <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
-        </label>
-        <template v-if="period === 'custom'">
-          <label class="text-sm font-medium text-gray-700">From<input v-model="dateFrom" type="date" class="mt-1 block rounded-lg border border-gray-300 px-3 py-2" /></label>
-          <label class="text-sm font-medium text-gray-700">To<input v-model="dateTo" type="date" :min="dateFrom" class="mt-1 block rounded-lg border border-gray-300 px-3 py-2" /></label>
-          <p v-if="!canLoad" class="text-xs text-gray-500">Choose both dates to apply this range.</p>
-        </template>
-      </section>
+      <p v-if="period === 'custom' && !canLoad" class="no-print mb-4 text-xs text-gray-500">Choose a valid start and end date, then apply the range.</p>
 
       <section class="print-area" aria-label="Transaction history report">
         <div class="mb-5 hidden print:block">

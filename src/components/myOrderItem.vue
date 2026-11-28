@@ -172,7 +172,7 @@ async function cancelOrder() {
           <span class="mb-2 inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">
             {{ item.status || 'Processing' }}
           </span>
-          <p class="text-sm text-gray-600">Qty: <span class="font-medium text-gray-900">{{ item.quantity }}</span></p>
+          <p class="text-sm text-gray-600">Quantity: <span class="font-medium text-gray-900">{{ item.quantity }}</span></p>
         </div>
 
       </div>
@@ -210,7 +210,7 @@ async function cancelOrder() {
         <!-- Line Total -->
         <p class="font-medium text-gray-900 text-right">
           <span class="text-gray-500 font-normal mr-1">Total:</span>
-          ₱{{ (Number(item.total) * Number(item.quantity)).toFixed(2) }}
+          ₱{{ Number(item.total).toFixed(2) }}
         </p>
       </div>
 

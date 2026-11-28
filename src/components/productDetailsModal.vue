@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useCartStore } from '@/stores/cart'
 import { useAuthStore } from '@/stores/auth'
+import { api } from '@/lib/api'
 import { BadgeCheck, Loader, ShoppingBasket, Star, X } from '@lucide/vue'
 
 const props = defineProps({
@@ -17,7 +18,14 @@ const isAdding = ref(false)
 const added = ref(false)
 const selectedSizeId = ref(null)
 const sizeError = ref(false)
+const reviews = ref([])
+const reviewsPage = ref(1)
+const lastReviewsPage = ref(1)
+const reviewsLoading = ref(false)
+const reviewsError = ref('')
+const isLoadingMoreReviews = ref(false)
 const isOutOfStock = computed(() => Number(props.product?.stock) <= 0)
+const hasMoreReviews = computed(() => reviewsPage.value < lastReviewsPage.value)
 const formatReviewDate = (value) => new Date(value).toLocaleDateString('en-PH', {
   year: 'numeric',
   month: 'short',
@@ -28,6 +36,33 @@ const sizes = computed(() => props.product?.sizes || [])
 const selectedSizeName = computed(() =>
   sizes.value.find(s => s.id === selectedSizeId.value)?.name || null
 )
+
+const loadReviews = async (page = 1) => {
+  if (reviewsLoading.value || isLoadingMoreReviews.value) return
+
+  const isLoadMore = page > 1
+  if (isLoadMore) isLoadingMoreReviews.value = true
+  else reviewsLoading.value = true
+  reviewsError.value = ''
+
+  try {
+    const response = await api.get(`/Guest/products/${props.product.id}/reviews`, {
+      params: { page },
+    })
+    reviews.value = isLoadMore ? [...reviews.value, ...response.data.data] : response.data.data
+    reviewsPage.value = response.data.current_page
+    lastReviewsPage.value = response.data.last_page
+  } catch (error) {
+    reviewsError.value = error.response?.data?.message || 'We couldn’t load reviews. Please try again.'
+  } finally {
+    reviewsLoading.value = false
+    isLoadingMoreReviews.value = false
+  }
+}
+
+onMounted(() => {
+  if (props.product.ratings_count) loadReviews()
+})
 
 const selectSize = (id) => {
   selectedSizeId.value = id
@@ -135,12 +170,14 @@ const handleAddToCart = async () => {
               <span v-else class="font-medium text-red-700">Sold out</span>
             </div>
 
-            <section v-if="product.ratings?.length" class="mt-6 border-t border-gray-100 pt-5" aria-labelledby="product-reviews-heading">
+            <section v-if="product.ratings_count" class="mt-6 border-t border-gray-100 pt-5" aria-labelledby="product-reviews-heading">
               <h3 id="product-reviews-heading" class="text-sm font-bold text-gray-900">
                 Customer reviews <span class="font-normal text-gray-500">({{ product.ratings_count }})</span>
               </h3>
-              <ul class="mt-3 max-h-56 space-y-4 overflow-y-auto pr-1">
-                <li v-for="review in product.ratings" :key="review.id" class="border-b border-gray-100 pb-3 last:border-0">
+              <p v-if="reviewsError" class="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700" role="alert">{{ reviewsError }}</p>
+              <div v-if="reviewsLoading && !reviews.length" class="mt-3 py-4 text-center text-xs text-gray-500" role="status">Loading reviews…</div>
+              <ul v-else class="mt-3 max-h-56 space-y-4 overflow-y-auto pr-1">
+                <li v-for="review in reviews" :key="review.id" class="border-b border-gray-100 pb-3 last:border-0">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                       <span class="text-sm font-semibold text-gray-800">
@@ -158,6 +195,23 @@ const handleAddToCart = async () => {
                   <p v-if="review.comment" class="mt-1.5 whitespace-pre-line text-sm leading-5 text-gray-600">{{ review.comment }}</p>
                 </li>
               </ul>
+              <button
+                v-if="hasMoreReviews"
+                type="button"
+                class="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-gray-400 hover:bg-gray-50 disabled:opacity-60"
+                :disabled="isLoadingMoreReviews"
+                @click="loadReviews(reviewsPage + 1)"
+              >
+                {{ isLoadingMoreReviews ? 'Loading…' : `Load more reviews (${product.ratings_count - reviews.length} remaining)` }}
+              </button>
+              <button
+                v-if="reviewsError"
+                type="button"
+                class="mt-2 text-xs font-medium text-gray-700 underline"
+                @click="loadReviews(reviews.length ? reviewsPage + 1 : 1)"
+              >
+                Try again
+              </button>
             </section>
           </div>
 

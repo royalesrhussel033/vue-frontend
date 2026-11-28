@@ -151,7 +151,7 @@ const changeOrderStatus = async (orderId, status) => {
                 <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Product</p>
                 <p class="text-sm font-bold text-gray-800 mt-1">{{ item.product_name || 'N/A' }}</p>
                 <div class="flex gap-4 mt-1.5 text-xs text-gray-500">
-                  <span>Qty: <strong class="text-gray-700">{{ item.quantity || 1 }}</strong></span>
+                  <span>Quantity: <strong class="text-gray-700">{{ item.quantity || 1 }}</strong></span>
                   <span class="border-l border-gray-200 pl-4">
                     Size: <span class="px-1.5 py-0.5 bg-gray-100 rounded text-gray-700 font-semibold">{{ item.size_name || 'N/A' }}</span>
                   </span>

@@ -148,7 +148,7 @@ function openRatingModal(productId) {
                       <div>
                         <h3 class="text-sm font-medium tracking-wide uppercase text-gray-900">{{ item.name }}</h3>
                         <p class="text-xs text-gray-400 tracking-wide mt-1">
-                          Qty: {{ item.quantity }}
+                          Quantity: {{ item.quantity }}
                         </p>
                       </div>
                       <div class="mt-2 sm:mt-0">

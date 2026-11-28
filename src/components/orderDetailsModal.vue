@@ -82,7 +82,7 @@ const getStatusClass = (status) => {
               <div class="flex-1 min-w-0">
                 <p class="font-semibold text-gray-800 text-sm truncate">{{ item.name }}</p>
                 <div class="flex gap-3 mt-1 text-xs text-gray-500">
-                  <span>Qty: <strong class="text-gray-700">{{ item.quantity }}</strong></span>
+                  <span>Quantity: <strong class="text-gray-700">{{ item.quantity }}</strong></span>
                   <span class="border-l border-gray-200 pl-3">
                     Size: <span class="px-1.5 py-0.5 bg-gray-100 rounded text-gray-700 font-medium">{{ item.size_name || 'N/A' }}</span>
                   </span>

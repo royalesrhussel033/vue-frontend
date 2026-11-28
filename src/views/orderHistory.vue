@@ -160,10 +160,13 @@ function openRatingModal(productId) {
                   </div>
 
                   <div class="flex sm:flex-col items-end gap-3 w-full sm:w-auto border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100 justify-between">
-                    <div v-if="item.my_rating"
-                      class="text-xs tracking-widest uppercase border border-gray-200 bg-gray-50 text-black px-4 py-2 w-full sm:w-36 text-center rounded-md"
-                    >
-                      <Star v-for="star in 5" :key="star" :size="15" :fill="star <= item.my_rating ? 'currentColor' : 'none'" :class="star <= item.my_rating ? 'text-amber-500' : 'text-gray-300'" aria-hidden="true" />
+                    <div v-if="item.my_rating" class="w-full rounded-md border border-gray-200 bg-gray-50 p-3 sm:w-56">
+                      <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Your review</p>
+                      <div class="mt-1 flex items-center gap-0.5">
+                        <Star v-for="star in 5" :key="star" :size="15" :fill="star <= item.my_rating ? 'currentColor' : 'none'" :class="star <= item.my_rating ? 'text-amber-500' : 'text-gray-300'" aria-hidden="true" />
+                      </div>
+                      <p v-if="item.my_comment" class="mt-2 text-left text-xs leading-5 text-gray-700">{{ item.my_comment }}</p>
+                      <time v-if="item.my_reviewed_at" :datetime="item.my_reviewed_at" class="mt-1 block text-left text-[10px] text-gray-500">Reviewed {{ formatDate(item.my_reviewed_at) }}</time>
                     </div>
                     
                     <button 
@@ -190,7 +193,7 @@ function openRatingModal(productId) {
       </div>
 
       <orderDetailsModal v-if="showModal" :order-id="selectedOrderId" @close="showModal = false" />
-      <orderRatingModal v-if="showRatingModal" :product-id="selectedProductId" @close="showRatingModal = false" />
+      <orderRatingModal v-if="showRatingModal" :product-id="selectedProductId" @submitted="order.getOrderHistory()" @close="showRatingModal = false" />
 
     </div>
   </div>

@@ -13,10 +13,13 @@ const twoFactorEnabled = ref(false)
 const twoFactorPassword = ref('')
 const recoveryCodes = ref([])
 const errors = ref([])
+const editing = ref(false)
 
 const form = reactive({
   first_name: '',
   last_name: '',
+  email: '',
+  current_password: '',
   gender: '',
   phone: '',
   address: '',
@@ -31,10 +34,18 @@ onMounted(async () => {
   if (auth.user) {
     twoFactorEnabled.value = Boolean(auth.user.two_factor_enabled)
     for (const field of Object.keys(form)) {
-      form[field] = auth.user[field] ?? ''
+      form[field] = field === 'current_password' ? '' : auth.user[field] ?? ''
     }
   }
 })
+
+const cancelProfileEdit = () => {
+  for (const field of Object.keys(form)) {
+    form[field] = field === 'current_password' ? '' : auth.user?.[field] ?? ''
+  }
+  errors.value = []
+  editing.value = false
+}
 
 const updateTwoFactor = async () => {
   errors.value = []
@@ -70,7 +81,9 @@ const saveProfile = async () => {
   try {
     const response = await api.put('/User/profile', form)
     auth.user = response.data.user
-    toast.success('Profile saved.')
+    form.current_password = ''
+    editing.value = false
+    toast.success(response.data.message)
   } catch (error) {
     if (error.response?.data?.errors) {
       errors.value = Object.values(error.response.data.errors).flat()
@@ -99,16 +112,23 @@ const saveProfile = async () => {
       </div>
 
       <form v-else class="space-y-6" @submit.prevent="saveProfile">
-        <div>
-          <label for="profile-email" class="mb-2 block text-sm font-medium">Email</label>
-          <input
-            id="profile-email"
-            :value="auth.user.email"
-            type="email"
-            disabled
-            class="w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-3 text-sm text-gray-500"
-          />
-          <p class="mt-1 text-xs text-gray-500">Email changes are not available from this profile form.</p>
+        <div v-if="editing" class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label for="profile-email" class="mb-2 block text-sm font-medium">Email</label>
+            <input
+              id="profile-email"
+              v-model.trim="form.email"
+              type="email"
+              required
+              maxlength="255"
+              autocomplete="email"
+              class="profile-input"
+            />
+          </div>
+          <div v-if="form.email !== auth.user.email" class="sm:col-span-2">
+            <label for="profile-current-password" class="mb-2 block text-sm font-medium">Current password <span class="text-gray-400">(required to change email)</span></label>
+            <input id="profile-current-password" v-model="form.current_password" type="password" required autocomplete="current-password" class="profile-input" />
+          </div>
         </div>
 
         <ul v-if="errors.length" class="space-y-1 rounded-lg bg-red-50 p-4 text-sm text-red-700" role="alert">
@@ -151,7 +171,14 @@ const saveProfile = async () => {
           </div>
         </section>
 
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div v-if="!editing" class="grid gap-4 rounded-xl border border-stone-200 p-5 text-sm sm:grid-cols-2">
+          <div><p class="text-xs font-medium uppercase tracking-wide text-gray-500">Name</p><p class="mt-1 font-medium">{{ [auth.user.first_name, auth.user.last_name].filter(Boolean).join(' ') || 'Not provided' }}</p></div>
+          <div><p class="text-xs font-medium uppercase tracking-wide text-gray-500">Email</p><p class="mt-1 break-all font-medium">{{ auth.user.email }}</p></div>
+          <div><p class="text-xs font-medium uppercase tracking-wide text-gray-500">Phone</p><p class="mt-1 font-medium">{{ auth.user.phone || 'Not provided' }}</p></div>
+          <div><p class="text-xs font-medium uppercase tracking-wide text-gray-500">Address</p><p class="mt-1 font-medium">{{ [auth.user.address, auth.user.city, auth.user.state, auth.user.zipcode, auth.user.country].filter(Boolean).join(', ') || 'Not provided' }}</p></div>
+        </div>
+
+        <div v-if="editing" class="grid gap-5 sm:grid-cols-2">
           <div>
             <label for="profile-first-name" class="mb-2 block text-sm font-medium">First name</label>
             <input id="profile-first-name" v-model.trim="form.first_name" required maxlength="255" autocomplete="given-name" class="profile-input" />
@@ -190,14 +217,20 @@ const saveProfile = async () => {
           </div>
         </div>
 
-        <button
-          type="submit"
-          :disabled="saving"
-          class="rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <LoaderCircle v-if="saving" :size="16" class="mr-2 inline animate-spin" aria-hidden="true" />
-          {{ saving ? 'Saving…' : 'Save profile' }}
-        </button>
+        <div class="flex flex-wrap gap-3">
+          <button v-if="!editing" type="button" class="rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800" @click="editing = true">
+            Edit profile
+          </button>
+          <template v-else>
+            <button type="submit" :disabled="saving" class="rounded-lg bg-black px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60">
+              <LoaderCircle v-if="saving" :size="16" class="mr-2 inline animate-spin" aria-hidden="true" />
+              {{ saving ? 'Saving…' : 'Save profile' }}
+            </button>
+            <button type="button" :disabled="saving" class="rounded-lg border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-60" @click="cancelProfileEdit">
+              Cancel
+            </button>
+          </template>
+        </div>
       </form>
     </div>
   </section>

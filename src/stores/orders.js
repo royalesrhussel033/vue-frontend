@@ -7,6 +7,10 @@ export const orderStore = defineStore('orders', {
     state: () => ({
         items: [],
         sales: [],
+        salesSummary: { total_sales: 0, transactions: 0, items_sold: 0 },
+        salesLoading: false,
+        salesError: null,
+        salesRequestId: 0,
         selectedOrder: null,
         isLoading: false,
         error: null,
@@ -78,13 +82,32 @@ export const orderStore = defineStore('orders', {
             }
         },
 
-        async fetchAdminSales() {
+        async fetchAdminSales(filters = {}) {
+            const requestId = ++this.salesRequestId
+            this.salesLoading = true
+            this.salesError = null
             try {
-                const response = await api.get('/Admin/getSales')
-                this.sales = response.data
+                const response = await api.get('/Admin/getSales', { params: filters })
+                if (requestId === this.salesRequestId) {
+                    this.sales = response.data.sales
+                    this.salesSummary = response.data.summary
+                }
             } catch (error) {
-                console.error("Error fetching sales:", error)
+                if (requestId === this.salesRequestId) {
+                    this.salesError = error.response?.data?.message || 'We couldn’t load sales records. Please try again.'
+                }
+                console.error('Error fetching sales:', error)
+            } finally {
+                if (requestId === this.salesRequestId) this.salesLoading = false
             }
+        },
+
+        invalidateAdminSales() {
+            this.salesRequestId++
+            this.sales = []
+            this.salesSummary = { total_sales: 0, transactions: 0, items_sold: 0 }
+            this.salesLoading = false
+            this.salesError = null
         }
     }
 })

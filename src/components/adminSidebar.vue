@@ -11,7 +11,9 @@ const navItems = [
   { icon: LayoutGrid, label: 'Dashboard', to: { name: 'Admindashboard' }, requiresRole: 'admin' },
   { icon: ShoppingCart, label: 'Orders', to: { name: 'Orders' }, requiresRole: 'admin' },
   { icon: Package, label: 'Products', to: { name: 'manageproducts' }, requiresRole: 'admin' },
-  { icon: Users, label: 'Sales', to: { name: 'Sales' }, requiresRole: 'admin' },
+  { icon: LayoutGrid, label: 'History', to: { name: 'adminHistory' }, requiresRole: 'admin' },
+  { icon: Users, label: 'Customers', to: { name: 'adminCustomers' }, requiresRole: 'admin' },
+  { icon: BookUser, label: 'Sales', to: { name: 'Sales' }, requiresRole: 'admin' },
   { icon: BookUser, label: 'Contacts', to: { name: 'contacts' }, requiresRole: 'admin' },
   { icon: Store, label: 'Shop', to: { name: 'home' } }
 ]

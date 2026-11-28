@@ -108,6 +108,18 @@ const routes = [
         meta: { requiresAuth: true, requiresRole: 'admin', isAdmin: true }
     },
     {
+        path: '/admin/history',
+        name: 'adminHistory',
+        component: () => import('../adminviews/adminHistory.vue'),
+        meta: { requiresAuth: true, requiresRole: 'admin', isAdmin: true }
+    },
+    {
+        path: '/admin/customers',
+        name: 'adminCustomers',
+        component: () => import('../adminviews/adminCustomers.vue'),
+        meta: { requiresAuth: true, requiresRole: 'admin', isAdmin: true }
+    },
+    {
         path: '/ContactUs',
         name: 'contactUs',
         component: () => import('../views/contact.vue')

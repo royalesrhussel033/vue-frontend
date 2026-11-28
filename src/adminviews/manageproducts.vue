@@ -169,6 +169,7 @@ const productStore = useProductStore()
 const { products, categories } = storeToRefs(productStore)
 
 const sizes = ref([])
+const printReport = () => window.print()
 
 const fetchSizes = async () => {
   try {
@@ -208,12 +209,19 @@ onMounted(() => {
         </div>
       </div>
       
-      <div class="mb-12">
-        <h2 class="text-xl font-semibold text-gray-900 mb-4">Products</h2>
+      <section class="print-area mb-12" aria-label="Product records">
+        <div class="mb-5 hidden print:block">
+          <h1 class="text-2xl font-bold">Product Records</h1>
+          <p class="mt-1 text-sm">{{ products.length }} products · Printed {{ new Date().toLocaleDateString('en-PH') }}</p>
+        </div>
+        <div class="no-print mb-4 flex items-center justify-between gap-4">
+          <h2 class="text-xl font-semibold text-gray-900">Products</h2>
+          <button type="button" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-700 disabled:opacity-50" :disabled="!products.length" @click="printReport">Print product records</button>
+        </div>
         
         <div class="overflow-x-auto bg-white rounded-xl shadow-sm border border-gray-200">
           <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+            <thead class="screen-only bg-gray-50">
               <tr>
                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Description</th>
@@ -221,11 +229,21 @@ onMounted(() => {
                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Quantity</th>
                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
                 <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Sizes</th>
-                <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Image</th>
-                <th scope="col" class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                <th scope="col" class="no-print px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Image</th>
+                <th scope="col" class="no-print px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gray-200 bg-white">
+            <thead class="print-only bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left text-xs font-semibold uppercase">Product</th>
+                <th class="px-3 py-2 text-left text-xs font-semibold uppercase">Description</th>
+                <th class="px-3 py-2 text-left text-xs font-semibold uppercase">Price</th>
+                <th class="px-3 py-2 text-left text-xs font-semibold uppercase">Stock</th>
+                <th class="px-3 py-2 text-left text-xs font-semibold uppercase">Category</th>
+                <th class="px-3 py-2 text-left text-xs font-semibold uppercase">Sizes</th>
+              </tr>
+            </thead>
+            <tbody class="screen-only divide-y divide-gray-200 bg-white">
               <tr v-for="p in paginatedProducts" :key="p.id" class="hover:bg-gray-50 transition-colors duration-150">
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ p.name }}</td>
                 <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{{ p.description }}</td>
@@ -263,10 +281,21 @@ onMounted(() => {
                 <td colspan="8" class="px-6 py-8 text-center text-sm text-gray-500">No products yet. Add a piece to start building your catalog.</td>
               </tr>
             </tbody>
+            <tbody class="print-only divide-y divide-gray-200 bg-white">
+              <tr v-for="p in products" :key="`print-${p.id}`">
+                <td class="px-3 py-2 text-sm font-medium">{{ p.name }}</td>
+                <td class="px-3 py-2 text-sm">{{ p.description }}</td>
+                <td class="px-3 py-2 text-sm">₱{{ Number(p.price).toFixed(2) }}</td>
+                <td class="px-3 py-2 text-sm">{{ p.stock }}</td>
+                <td class="px-3 py-2 text-sm">{{ p.category }}</td>
+                <td class="px-3 py-2 text-sm">{{ p.sizes?.map(size => size.name).join(', ') || 'No sizes' }}</td>
+              </tr>
+              <tr v-if="products.length === 0"><td colspan="6" class="px-3 py-2 text-sm">No product records.</td></tr>
+            </tbody>
           </table>
         </div>
         
-        <div v-if="products.length > 0" class="mt-4 flex items-center justify-between bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div v-if="products.length > 0" class="no-print mt-4 flex items-center justify-between bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
           <p class="text-sm text-gray-600">
             Showing {{ (currentPage - 1) * perPage + 1 }} to
             {{ Math.min(currentPage * perPage, products.length) }} of
@@ -284,7 +313,7 @@ onMounted(() => {
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
       <div class="mb-12">
         <h2 class="text-xl font-semibold text-gray-900 mb-4">Categories</h2>

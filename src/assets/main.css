@@ -115,6 +115,92 @@ button:disabled {
   box-shadow: none !important;
 }
 
+.print-only {
+  display: none !important;
+}
+
+@media print {
+  .screen-only {
+    display: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #app {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+    overflow: visible !important;
+  }
+
+  .print-area,
+  .print-area * {
+    visibility: visible !important;
+  }
+
+  .print-area {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: table-row-group !important;
+    visibility: visible !important;
+  }
+
+  thead.print-only {
+    display: table-header-group !important;
+  }
+
+  .print-only * {
+    visibility: visible !important;
+  }
+  .print-area table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+
+  .print-area th,
+  .print-area td {
+    padding: 6px !important;
+    border: 1px solid #d6d3d1 !important;
+    color: #111 !important;
+    vertical-align: top !important;
+    white-space: normal !important;
+  }
+
+  .print-area thead {
+    display: table-header-group;
+  }
+
+  .print-area tr {
+    break-inside: avoid;
+  }
+}
+
 @media (max-width: 640px) {
   .Vue-Toastification__container.top-right {
     top: 4.5rem;

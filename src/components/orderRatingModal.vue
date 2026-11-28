@@ -11,7 +11,7 @@ const props = defineProps({
   productId: { type: [String, Number], required: true }
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'submitted'])
 
 const store = orderStore()
 
@@ -47,6 +47,7 @@ async function submitRating() {
     })
 
     toast.success('Thanks for sharing your thoughts on this piece!')
+    emit('submitted')
     comment.value = ''
 
     setTimeout(() => {

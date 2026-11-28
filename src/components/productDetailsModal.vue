@@ -18,6 +18,11 @@ const added = ref(false)
 const selectedSizeId = ref(null)
 const sizeError = ref(false)
 const isOutOfStock = computed(() => Number(props.product?.stock) <= 0)
+const formatReviewDate = (value) => new Date(value).toLocaleDateString('en-PH', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric'
+})
 
 const sizes = computed(() => props.product?.sizes || [])
 const selectedSizeName = computed(() =>
@@ -129,6 +134,31 @@ const handleAddToCart = async () => {
               </span>
               <span v-else class="font-medium text-red-700">Sold out</span>
             </div>
+
+            <section v-if="product.ratings?.length" class="mt-6 border-t border-gray-100 pt-5" aria-labelledby="product-reviews-heading">
+              <h3 id="product-reviews-heading" class="text-sm font-bold text-gray-900">
+                Customer reviews <span class="font-normal text-gray-500">({{ product.ratings_count }})</span>
+              </h3>
+              <ul class="mt-3 max-h-56 space-y-4 overflow-y-auto pr-1">
+                <li v-for="review in product.ratings" :key="review.id" class="border-b border-gray-100 pb-3 last:border-0">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-semibold text-gray-800">
+                        {{ [review.user?.first_name, review.user?.last_name].filter(Boolean).join(' ') || 'Customer' }}
+                      </span>
+                      <span v-if="Number(review.user_id) === Number(authStore.user?.id)" class="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-700">
+                        Your review
+                      </span>
+                    </div>
+                    <time class="text-xs text-gray-400" :datetime="review.created_at">{{ formatReviewDate(review.created_at) }}</time>
+                  </div>
+                  <div class="mt-1 flex items-center gap-0.5 text-amber-500" :aria-label="`${review.rating} out of 5 stars`">
+                    <Star v-for="star in 5" :key="star" :size="13" :fill="star <= review.rating ? 'currentColor' : 'none'" :class="star <= review.rating ? '' : 'text-gray-200'" aria-hidden="true" />
+                  </div>
+                  <p v-if="review.comment" class="mt-1.5 whitespace-pre-line text-sm leading-5 text-gray-600">{{ review.comment }}</p>
+                </li>
+              </ul>
+            </section>
           </div>
 
           <div v-if="sizes.length" class="mt-6 space-y-3">
